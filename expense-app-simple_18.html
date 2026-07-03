@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="経費精算">
+    <meta name="theme-color" content="#4472c4">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%234472c4' width='192' height='192'/><text x='50%' y='50%' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central' font-family='Meiryo UI'>¥</text><text x='50%' y='120' font-size='24' fill='white' text-anchor='middle' font-family='Meiryo UI'>経費</text></svg>">
+    <title>経費精算アプリ</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f2f2f7;
+            padding-bottom: 20px;
+        }
+
+        .header {
+            background: #007aff;
+            color: white;
+            padding: 15px 20px;
+            padding-top: max(15px, env(safe-area-inset-top));
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .total-bar {
+            background: white;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e5e5ea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .total-label {
+            font-size: 16px;
+            color: #666;
+        }
+
+        .total-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007aff;
+        }
+
+        .container {
+            padding: 15px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .card-title {
+            padding: 12px 15px;
+            background: #f9f9f9;
+            border-bottom: 1px solid #e5e5ea;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .form-row {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e5ea;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-row:last-child {
+            border-bottom: none;
+        }
+
+        .form-row label {
+            flex: 0 0 100px;
+            font-size: 15px;
+            color: #000;
+        }
+
+        .form-row input,
+        .form-row select,
+        .form-row textarea {
+            flex: 1;
+            border: none;
+            font-size: 15px;
+            padding: 5px;
+            background: transparent;
+        }
+
+        .form-row input:focus,
+        .form-row select:focus,
+        .form-row textarea:focus {
+            outline: none;
+        }
+
+        .form-row textarea {
+            min-height: 60px;
+            resize: vertical;
+        }
+
+        .photo-section {
+            padding: 15px;
+        }
+
+        .photo-btn {
+            width: 100%;
+            padding: 15px;
+            background: #007aff;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .photo-btn:active {
+            opacity: 0.8;
+        }
+
+        .receipt-preview {
+            margin-top: 15px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .receipt-preview img {
+            width: 100%;
+            display: block;
+        }
+
+        .receipt-id {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            padding: 0 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .btn-add {
+            background: #34c759;
+            color: white;
+        }
+
+        .btn-export {
+            background: #ff9500;
+            color: white;
+        }
+
+        .btn-close {
+            background: #5856d6;
+            color: white;
+        }
+
+        .btn:active {
+            opacity: 0.8;
+        }
+
+        .period-info {
+            background: white;
+            padding: 12px 20px;
+            border-bottom: 1px solid #e5e5ea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .period-label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .period-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #007aff;
+        }
+
+        .closed-expenses {
+            margin-top: 20px;
+        }
+
+        .closed-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+            margin-bottom: 10px;
+        }
+
+        .closed-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .closed-period-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .closed-period-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e5ea;
+        }
+
+        .closed-period-date {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .closed-period-total {
+            font-size: 16px;
+            font-weight: bold;
+            color: #5856d6;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .badge-closed {
+            background: #e5e5ea;
+            color: #666;
+        }
+
+        .expense-list {
+            margin-top: 10px;
+        }
+
+        .expense-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .expense-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+
+        .expense-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .expense-amount {
+            font-size: 18px;
+            font-weight: bold;
+            color: #007aff;
+        }
+
+        .expense-detail {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .expense-receipt {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #007aff;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ff3b30;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+    
+    <!-- Lightweight ZIP Generator (Offline Compatible) -->
+    <script>
+    // Simple ZIP file generator for offline use
+    class SimpleZIP {
+        constructor() {
+            this.files = [];
+        }
+        
+        addFile(filename, data) {
+            // Convert base64 to binary if needed
+            let binary;
+            if (typeof data === 'string' && data.startsWith('data:')) {
+                binary = this.base64ToBytes(data.split(',')[1]);
+            } else if (typeof data === 'string') {
+                binary = new TextEncoder().encode(data);
+            } else {
+                binary = data;
+            }
+            
+            this.files.push({
+                name: filename,
+                data: binary,
+                date: new Date()
+            });
+        }
+        
+        base64ToBytes(base64) {
+            const binaryString = atob(base64);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes;
+        }
+        
+        async generate() {
+            const files = this.files;
+            let offset = 0;
+            const localHeaders = [];
+            const centralHeaders = [];
+            
+            // Create local file headers and data
+            for (const file of files) {
+                const filename = new TextEncoder().encode(file.name);
+                const data = file.data;
+                const crc32 = this.calculateCRC32(data);
+                
+                // Local file header
+                const localHeader = new Uint8Array(30 + filename.length);
+                const view = new DataView(localHeader.buffer);
+                
+                view.setUint32(0, 0x04034b50, true); // Signature
+                view.setUint16(4, 20, true); // Version needed
+                view.setUint16(6, 0, true); // Flags
+                view.setUint16(8, 0, true); // Compression (none)
+                view.setUint16(10, this.dosTime(file.date), true);
+                view.setUint16(12, this.dosDate(file.date), true);
+                view.setUint32(14, crc32, true); // CRC32
+                view.setUint32(18, data.length, true); // Compressed size
+                view.setUint32(22, data.length, true); // Uncompressed size
+                view.setUint16(26, filename.length, true);
+                view.setUint16(28, 0, true); // Extra field length
+                
+                localHeader.set(filename, 30);
+                
+                localHeaders.push({
+                    header: localHeader,
+                    data: data,
+                    offset: offset,
+                    filename: filename,
+                    crc32: crc32
+                });
+                
+                offset += localHeader.length + data.length;
+            }
+            
+            // Create central directory headers
+            let cdOffset = offset;
+            for (let i = 0; i < localHeaders.length; i++) {
+                const lh = localHeaders[i];
+                const file = files[i];
+                
+                const centralHeader = new Uint8Array(46 + lh.filename.length);
+                const view = new DataView(centralHeader.buffer);
+                
+                view.setUint32(0, 0x02014b50, true); // Signature
+                view.setUint16(4, 20, true); // Version made by
+                view.setUint16(6, 20, true); // Version needed
+                view.setUint16(8, 0, true); // Flags
+                view.setUint16(10, 0, true); // Compression
+                view.setUint16(12, this.dosTime(file.date), true);
+                view.setUint16(14, this.dosDate(file.date), true);
+                view.setUint32(16, lh.crc32, true);
+                view.setUint32(20, lh.data.length, true); // Compressed
+                view.setUint32(24, lh.data.length, true); // Uncompressed
+                view.setUint16(28, lh.filename.length, true);
+                view.setUint16(30, 0, true); // Extra field
+                view.setUint16(32, 0, true); // Comment length
+                view.setUint16(34, 0, true); // Disk number
+                view.setUint16(36, 0, true); // Internal attr
+                view.setUint32(38, 0, true); // External attr
+                view.setUint32(42, lh.offset, true); // Header offset
+                
+                centralHeader.set(lh.filename, 46);
+                centralHeaders.push(centralHeader);
+            }
+            
+            const cdSize = centralHeaders.reduce((sum, h) => sum + h.length, 0);
+            
+            // End of central directory
+            const eocd = new Uint8Array(22);
+            const eocdView = new DataView(eocd.buffer);
+            eocdView.setUint32(0, 0x06054b50, true); // Signature
+            eocdView.setUint16(4, 0, true); // Disk number
+            eocdView.setUint16(6, 0, true); // CD start disk
+            eocdView.setUint16(8, files.length, true); // CD records on disk
+            eocdView.setUint16(10, files.length, true); // CD records total
+            eocdView.setUint32(12, cdSize, true); // CD size
+            eocdView.setUint32(16, cdOffset, true); // CD offset
+            eocdView.setUint16(20, 0, true); // Comment length
+            
+            // Combine all parts
+            const totalSize = offset + cdSize + eocd.length;
+            const zipData = new Uint8Array(totalSize);
+            let pos = 0;
+            
+            for (const lh of localHeaders) {
+                zipData.set(lh.header, pos);
+                pos += lh.header.length;
+                zipData.set(lh.data, pos);
+                pos += lh.data.length;
+            }
+            
+            for (const ch of centralHeaders) {
+                zipData.set(ch, pos);
+                pos += ch.length;
+            }
+            
+            zipData.set(eocd, pos);
+            
+            return new Blob([zipData], { type: 'application/zip' });
+        }
+        
+        dosTime(date) {
+            return (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+        }
+        
+        dosDate(date) {
+            return ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+        }
+        
+        calculateCRC32(data) {
+            const table = this.getCRC32Table();
+            let crc = 0xFFFFFFFF;
+            for (let i = 0; i < data.length; i++) {
+                crc = (crc >>> 8) ^ table[(crc ^ data[i]) & 0xFF];
+            }
+            return (crc ^ 0xFFFFFFFF) >>> 0;
+        }
+        
+        getCRC32Table() {
+            if (this.crc32Table) return this.crc32Table;
+            const table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let j = 0; j < 8; j++) {
+                    c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                table[i] = c;
+            }
+            this.crc32Table = table;
+            return table;
+        }
+    }
+    </script>
+</head>
+<body>
+    <div class="header">
+        <h1>経費精算アプリ</h1>
+    </div>
+
+    <div class="total-bar">
+        <div class="total-label">合計金額</div>
+        <div class="total-amount" id="totalAmount">¥0</div>
+    </div>
+
+    <div class="period-info">
+        <div class="period-label">対象年月</div>
+        <div class="period-value" id="currentPeriod">202501</div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-title">経費精算情報</div>
+            <div class="form-row">
+                <label>経費精算部門</label>
+                <input type="text" id="expenseDepartment" placeholder="例: B201　自部門を入力してください">
+            </div>
+            <div style="padding: 0 15px 10px 15px; font-size: 12px; color: #666;">
+                費用計上される部門を入力（例: B201）
+            </div>
+            <div class="form-row">
+                <label>経費精算場所</label>
+                <input type="text" id="expenseLocation" placeholder="例: LB201　自場所を入力してください">
+            </div>
+            <div style="padding: 0 15px 10px 15px; font-size: 12px; color: #666;">
+                費用計上される場所を入力（例: LB201）<br>
+                場所がない部門はLB999を入力
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">社員情報</div>
+            <div class="form-row">
+                <label>会社</label>
+                <select id="company">
+                    <option value="">選択してください</option>
+                    <option value="3：APX">3：APX</option>
+                    <option value="5：APN">5：APN</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>申請日</label>
+                <input type="date" id="applicationDate">
+            </div>
+            <div style="padding: 0 15px 10px 15px; font-size: 12px; color: #666;">
+                締めてCSV出力する際の申請日がこちらになります
+            </div>
+            <div class="form-row">
+                <label>所属部門</label>
+                <input type="text" id="belongDepartment" placeholder="自部門コードを入力してください">
+            </div>
+            <div class="form-row">
+                <label>所属部門名称</label>
+                <input type="text" id="belongDepartmentName" placeholder="例: 札幌営業所　自部門名を入力してください">
+            </div>
+            <div class="form-row">
+                <label>社員コード</label>
+                <input type="text" id="employeeCode" placeholder="AX9578427　ご自身の社員コードを入力してください">
+            </div>
+            <div style="padding: 0 15px 10px 15px; font-size: 12px; color: #666;">
+                APX社員は社員コード前にAX、APN社員はANを入力
+            </div>
+            <div class="form-row">
+                <label>氏名</label>
+                <input type="text" id="employeeName" placeholder="山田太郎　お名前を入力してください">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">経費情報</div>
+            <div class="form-row">
+                <label>発生日付</label>
+                <input type="date" id="expenseDate">
+            </div>
+            <div class="form-row">
+                <label>支払先名称</label>
+                <input type="text" id="payeeName" placeholder="例JR東日本　実際の支払先名称を入力してください">
+            </div>
+            <div class="form-row">
+                <label>支払内容</label>
+                <input type="text" id="paymentDetail" placeholder="電車代　実際の支払内容を入力してください">
+            </div>
+            <div class="form-row">
+                <label>訪問先名もしくは目的・要件</label>
+                <textarea id="purpose" placeholder="〇〇株式会社訪問　実際の訪問先・目的を入力してください"></textarea>
+            </div>
+            <div class="form-row">
+                <label>クラス</label>
+                <input type="text" id="travelClass" value="Other" readonly style="background-color: #f0f0f0;">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">交通情報（交通費の場合のみ）</div>
+            <div class="form-row">
+                <label>出発駅</label>
+                <input type="text" id="departureStation" placeholder="東京　実際の出発駅を入力してください">
+            </div>
+            <div class="form-row">
+                <label>到着駅</label>
+                <input type="text" id="arrivalStation" placeholder="新大阪　実際の到着駅を入力してください">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">金額・勘定科目</div>
+            <div class="form-row">
+                <label>勘定科目</label>
+                <select id="category">
+                    <option value="">選択してください</option>
+                    <option value="831006 交通費 駐車料金">831006 交通費 駐車料金</option>
+                    <option value="831004 交通費 高速道路・フェリー等">831004 交通費 高速道路・フェリー等</option>
+                    <option value="831003 旅費 出張">831003 旅費 出張</option>
+                    <option value="831001 旅費 赴任・転勤">831001 旅費 赴任・転勤</option>
+                    <option value="831999 交通費 その他">831999 交通費 その他</option>
+                    <option value="832111 自販機部品代 全般・その他">832111 自販機部品代 全般・その他</option>
+                    <option value="832014 QC関連費用">832014 QC関連費用</option>
+                    <option value="833004 設置用部品代">833004 設置用部品代</option>
+                    <option value="820001 接待交際費">820001 接待交際費</option>
+                    <option value="841004 印紙税">841004 印紙税</option>
+                    <option value="840001 事務用備品代">840001 事務用備品代</option>
+                    <option value="834000 運搬費">834000 運搬費</option>
+                    <option value="854001 振込手数料">854001 振込手数料</option>
+                    <option value="832999 販売関連費用">832999 販売関連費用</option>
+                    <option value="832009 自販機その他費用">832009 自販機その他費用</option>
+                    <option value="832599 環境関連費用">832599 環境関連費用</option>
+                    <option value="822002 販売促進費 キャンペーン・デモ費用">822002 販売促進費 キャンペーン・デモ費用</option>
+                    <option value="822003 販売促進費 フレーバーカード・POP">822003 販売促進費 フレーバーカード・POP</option>
+                    <option value="823001 広告宣伝費">823001 広告宣伝費</option>
+                    <option value="862001 自販機部品代 特殊部品">862001 自販機部品代 特殊部品</option>
+                    <option value="832001 自販機部品代 カードリーダー">832001 自販機部品代 カードリーダー</option>
+                    <option value="830003 車両費 燃料代">830003 車両費 燃料代</option>
+                    <option value="830999 車両費 維持費・その他">830999 車両費 維持費・その他</option>
+                    <option value="830005 車両費 修理代">830005 車両費 修理代</option>
+                    <option value="853000 会議費">853000 会議費</option>
+                    <option value="817001 残業食代">817001 残業食代</option>
+                    <option value="817999 その他厚生費">817999 その他厚生費</option>
+                    <option value="854005 教育費">854005 教育費</option>
+                    <option value="832015 作業服代">832015 作業服代</option>
+                    <option value="817004 寮関連費">817004 寮関連費</option>
+                    <option value="817002 医療・環境衛生費">817002 医療・環境衛生費</option>
+                    <option value="818000 募集費">818000 募集費</option>
+                    <option value="813001 アルバイト代">813001 アルバイト代</option>
+                    <option value="813003 派遣社員・派遣料">813003 派遣社員・派遣料</option>
+                    <option value="833002 外注設置代">833002 外注設置代</option>
+                    <option value="840031 業務委託料">840031 業務委託料</option>
+                    <option value="851000 水道光熱費">851000 水道光熱費</option>
+                    <option value="852000 修繕費">852000 修繕費</option>
+                    <option value="840021 通信費">840021 通信費</option>
+                    <option value="854004 諸会費">854004 諸会費</option>
+                    <option value="854999 雑費">854999 雑費</option>
+                    <option value="906000 雑収入">906000 雑収入</option>
+                    <option value="915000 雑損失">915000 雑損失</option>
+                    <option value="832600 その他支払・相殺">832600 その他支払・相殺</option>
+                    <option value="840012 その他IT関連費用">840012 その他IT関連費用</option>
+                    <option value="843000 研究開発費">843000 研究開発費</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>税金コード</label>
+                <select id="taxCode">
+                    <option value="">選択してください</option>
+                    <option value="1.標準税率 10%">1.標準税率 10%</option>
+                    <option value="2.軽減税率 8%">2.軽減税率 8%</option>
+                    <option value="3.非課税">3.非課税</option>
+                    <option value="7.不課税">7.不課税</option>
+                    <option value="4.免税 標準税率 10%">4.免税 標準税率 10%</option>
+                    <option value="5.免税 軽減税率 8%">5.免税 軽減税率 8%</option>
+                    <option value="6.消費税 2019年9月まで">6.消費税 2019年9月まで</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>立替金額（税込）</label>
+                <input type="number" id="amount" placeholder="税込金額を入力してください。" min="0">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">領収書</div>
+            <div class="photo-section">
+                <button class="photo-btn" onclick="document.getElementById('receiptPhoto').click()">
+                    <span>📷</span>
+                    <span id="photoButtonText">領収書を撮影</span>
+                </button>
+                <input type="file" id="receiptPhoto" accept="image/*" capture="environment">
+                <div id="receiptPreview"></div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-add" id="addBtn">入力した経費を登録</button>
+        </div>
+
+        <div class="btn-group" style="margin-top: 10px;">
+            <button class="btn btn-close" id="closeTransferBtn" style="background: #fff4d4; color: #000;">振込用で締めてCSV出力</button>
+        </div>
+
+        <div class="btn-group" style="margin-top: 10px;">
+            <button class="btn btn-close" id="closeCashBtn" style="background: #ffcdd2; color: #000;">現金用で締めてCSV出力</button>
+        </div>
+
+        <div class="expense-list" id="expenseList"></div>
+
+        <div class="closed-expenses" id="closedExpenses"></div>
+    </div>
+
+    <script>
+        // データ保存用
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+        let closedPeriods = JSON.parse(localStorage.getItem('closedPeriods')) || [];
+        
+        // 現在の年月を取得（yyyymm形式）
+        function getCurrentYearMonth() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            return year + month;
+        }
+        
+        let currentPeriod = localStorage.getItem('currentPeriod') || getCurrentYearMonth();
+        let currentReceipt = null;
+        let currentReceiptId = null; // 撮影前にIDを生成
+        let editingExpenseId = null; // 編集中の経費ID
+
+        // 今日の日付を設定
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('expenseDate').value = today;
+        document.getElementById('applicationDate').value = today; // 申請日もデフォルトで今日
+
+        // 経費精算部門・場所をローカルストレージから読み込み
+        const savedExpenseDepartment = localStorage.getItem('expenseDepartment');
+        const savedExpenseLocation = localStorage.getItem('expenseLocation');
+        
+        if (savedExpenseDepartment) {
+            document.getElementById('expenseDepartment').value = savedExpenseDepartment;
+        } else {
+            document.getElementById('expenseDepartment').value = 'B';
+        }
+        
+        if (savedExpenseLocation) {
+            document.getElementById('expenseLocation').value = savedExpenseLocation;
+        } else {
+            document.getElementById('expenseLocation').value = 'LB';
+        }
+
+        // 経費精算情報が変更されたら保存
+        document.getElementById('expenseDepartment').addEventListener('change', function() {
+            localStorage.setItem('expenseDepartment', this.value);
+        });
+        document.getElementById('expenseLocation').addEventListener('change', function() {
+            localStorage.setItem('expenseLocation', this.value);
+        });
+        
+        // 所属部門のデフォルト値を設定（保存されていない場合のみ）
+        const savedBelongDepartment = localStorage.getItem('belongDepartment');
+        if (!savedBelongDepartment) {
+            document.getElementById('belongDepartment').value = 'B';
+        }
+
+        // 社員情報をローカルストレージから読み込み
+        const savedCompany = localStorage.getItem('company');
+        const savedBelongDepartmentName = localStorage.getItem('belongDepartmentName');
+        const savedEmployeeCode = localStorage.getItem('employeeCode');
+        const savedEmployeeName = localStorage.getItem('employeeName');
+        
+        if (savedCompany) {
+            document.getElementById('company').value = savedCompany;
+        }
+        if (savedBelongDepartment) {
+            document.getElementById('belongDepartment').value = savedBelongDepartment;
+        }
+        if (savedBelongDepartmentName) {
+            document.getElementById('belongDepartmentName').value = savedBelongDepartmentName;
+        }
+        if (savedEmployeeCode) {
+            document.getElementById('employeeCode').value = savedEmployeeCode;
+        }
+        if (savedEmployeeName) {
+            document.getElementById('employeeName').value = savedEmployeeName;
+        }
+
+        // 社員情報が変更されたら保存
+        document.getElementById('company').addEventListener('change', function() {
+            localStorage.setItem('company', this.value);
+        });
+        document.getElementById('belongDepartment').addEventListener('change', function() {
+            localStorage.setItem('belongDepartment', this.value);
+        });
+        document.getElementById('belongDepartmentName').addEventListener('change', function() {
+            localStorage.setItem('belongDepartmentName', this.value);
+        });
+        document.getElementById('employeeCode').addEventListener('change', function() {
+            localStorage.setItem('employeeCode', this.value);
+        });
+        document.getElementById('employeeName').addEventListener('change', function() {
+            localStorage.setItem('employeeName', this.value);
+        });
+
+        // 現在の期間表示を更新
+        function updatePeriodDisplay() {
+            document.getElementById('currentPeriod').textContent = currentPeriod;
+        }
+
+        // yyyymmを次の月に進める
+        function getNextPeriod(yyyymm) {
+            const year = parseInt(yyyymm.substring(0, 4));
+            const month = parseInt(yyyymm.substring(4, 6));
+            
+            let nextYear = year;
+            let nextMonth = month + 1;
+            
+            if (nextMonth > 12) {
+                nextMonth = 1;
+                nextYear = year + 1;
+            }
+            
+            return nextYear + String(nextMonth).padStart(2, '0');
+        }
+
+        // yyyymmを表示用にフォーマット
+        function formatPeriod(yyyymm) {
+            const year = yyyymm.substring(0, 4);
+            const month = yyyymm.substring(4, 6);
+            return `${year}年${parseInt(month)}月`;
+        }
+
+        // 領収書撮影
+        document.getElementById('receiptPhoto').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // 領収書IDを生成（まだ生成されていない場合）
+                if (!currentReceiptId) {
+                    currentReceiptId = 'RCPT' + Date.now();
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    // 画像を圧縮
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        
+                        // 最大幅1200px、最大高さ1200px に圧縮
+                        let width = img.width;
+                        let height = img.height;
+                        const maxSize = 1200;
+                        
+                        if (width > height) {
+                            if (width > maxSize) {
+                                height = Math.round(height * maxSize / width);
+                                width = maxSize;
+                            }
+                        } else {
+                            if (height > maxSize) {
+                                width = Math.round(width * maxSize / height);
+                                height = maxSize;
+                            }
+                        }
+                        
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        // 圧縮された画像をBase64に変換（品質80%）
+                        const compressedData = canvas.toDataURL('image/jpeg', 0.8);
+                        
+                        currentReceipt = {
+                            id: currentReceiptId,
+                            data: compressedData,
+                            filename: currentReceiptId + '.jpg' // ファイル名を設定
+                        };
+                        
+                        document.getElementById('receiptPreview').innerHTML = `
+                            <div class="receipt-preview">
+                                <img src="${compressedData}" alt="領収書">
+                                <div class="receipt-id">ID: ${currentReceipt.id}</div>
+                            </div>
+                        `;
+                        document.getElementById('photoButtonText').textContent = '領収書を再撮影';
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // 経費登録・更新
+        document.getElementById('addBtn').addEventListener('click', function() {
+            try {
+                const expenseDepartment = document.getElementById('expenseDepartment').value;
+                const expenseLocation = document.getElementById('expenseLocation').value;
+                const company = document.getElementById('company').value;
+                const applicationDate = document.getElementById('applicationDate').value;
+                const belongDepartment = document.getElementById('belongDepartment').value;
+                const belongDepartmentName = document.getElementById('belongDepartmentName').value;
+                const employeeCode = document.getElementById('employeeCode').value;
+                const employeeName = document.getElementById('employeeName').value;
+                const expenseDate = document.getElementById('expenseDate').value;
+                const payeeName = document.getElementById('payeeName').value;
+                const paymentDetail = document.getElementById('paymentDetail').value;
+                const purpose = document.getElementById('purpose').value;
+                const departureStation = document.getElementById('departureStation').value;
+                const arrivalStation = document.getElementById('arrivalStation').value;
+                const travelClass = document.getElementById('travelClass').value;
+                const category = document.getElementById('category').value;
+                const taxCode = document.getElementById('taxCode').value;
+                const amount = document.getElementById('amount').value;
+
+                console.log('=== 入力値チェック ===');
+                console.log('Company:', company);
+                console.log('Amount:', amount);
+
+                // 必須項目の基本チェック
+                if (!company || !employeeCode || !employeeName || !expenseDate || !payeeName || !category || !amount) {
+                    alert('必須項目を入力してください\n（会社、社員コード、氏名、発生日付、支払先名称、勘定科目、立替金額）');
+                    return;
+                }
+
+                // 経費精算部門・場所・所属部門のチェック（Bだけ、LBだけはNG）
+                if (!expenseDepartment || expenseDepartment === 'B') {
+                    alert('経費精算部門を正しく入力してください\n（例: B201）');
+                    return;
+                }
+                if (!expenseLocation || expenseLocation === 'LB') {
+                    alert('経費精算場所を正しく入力してください\n（例: LB201、場所がない場合はLB999）');
+                    return;
+                }
+                if (!belongDepartment || belongDepartment === 'B') {
+                    alert('所属部門を正しく入力してください\n（例: B201）');
+                    return;
+                }
+
+                // "選択してください"が残っているかチェック
+                if (company === '' || company === '選択してください') {
+                    alert('会社を選択してください');
+                    return;
+                }
+                if (category === '' || category === '選択してください') {
+                    alert('勘定科目を選択してください');
+                    return;
+                }
+                if (taxCode === '' || taxCode === '選択してください') {
+                    alert('税金コードを選択してください');
+                    return;
+                }
+
+                // プレースホルダーテキストが残っているかチェック
+                if (employeeCode && employeeCode.includes('を入力してください')) {
+                    alert('社員コードを正しく入力してください');
+                    return;
+                }
+                if (employeeName && employeeName.includes('を入力してください')) {
+                    alert('氏名を正しく入力してください');
+                    return;
+                }
+                if (payeeName && payeeName.includes('を入力してください')) {
+                    alert('支払先名称を正しく入力してください');
+                    return;
+                }
+                if (amount && amount.toString().includes('を入力してください')) {
+                    alert('立替金額を正しく入力してください');
+                    return;
+                }
+                
+                // 831999 交通費 その他の場合のみ、出発駅・到着駅をチェック
+                if (category && category.startsWith('831999')) {
+                    if (!departureStation || (departureStation && departureStation.includes('を入力してください'))) {
+                        alert('交通費の場合、出発駅を正しく入力してください');
+                        return;
+                    }
+                    if (!arrivalStation || (arrivalStation && arrivalStation.includes('を入力してください'))) {
+                        alert('交通費の場合、到着駅を正しく入力してください');
+                        return;
+                    }
+                }
+
+                console.log('バリデーション完了');
+
+                if (editingExpenseId) {
+                    // 更新モード
+                    const expenseIndex = expenses.findIndex(exp => exp.id === editingExpenseId);
+                    if (expenseIndex !== -1) {
+                        // 領収書は変更されていなければ既存のものを保持
+                        const receipt = currentReceipt || {
+                            id: expenses[expenseIndex].receiptId,
+                            data: expenses[expenseIndex].receiptData
+                        };
+
+                        expenses[expenseIndex] = {
+                            id: editingExpenseId,
+                            period: currentPeriod,
+                            expenseDepartment,
+                            expenseLocation,
+                            company,
+                            applicationDate,
+                            belongDepartment,
+                            belongDepartmentName,
+                            employeeCode,
+                            employeeName,
+                            expenseDate,
+                            payeeName,
+                            paymentDetail,
+                            purpose,
+                            departureStation,
+                            arrivalStation,
+                            travelClass,
+                            category,
+                            taxCode,
+                            amount: isNaN(parseInt(amount)) ? 0 : parseInt(amount),
+                            receiptId: receipt.id,
+                            receiptData: receipt.data,
+                            timestamp: expenses[expenseIndex].timestamp // 元のタイムスタンプを保持
+                        };
+
+                        localStorage.setItem('expenses', JSON.stringify(expenses));
+                        
+                        // 編集モード解除
+                        editingExpenseId = null;
+                        document.getElementById('addBtn').textContent = '入力した経費を登録';
+                        
+                        alert('更新しました！');
+                    }
+                } else {
+                    // 新規登録モード
+                    const receipt = currentReceipt || {
+                        id: 'RCPT' + Date.now(),
+                        data: null
+                    };
+
+                    const expense = {
+                        id: Date.now(),
+                        period: currentPeriod,
+                        expenseDepartment,
+                        expenseLocation,
+                        company,
+                        applicationDate,
+                        belongDepartment,
+                        belongDepartmentName,
+                        employeeCode,
+                        employeeName,
+                        expenseDate,
+                        payeeName,
+                        paymentDetail,
+                        purpose,
+                        departureStation,
+                        arrivalStation,
+                        travelClass,
+                        category,
+                        taxCode,
+                        amount: isNaN(parseInt(amount)) ? 0 : parseInt(amount),
+                        receiptId: receipt.id,
+                        receiptData: receipt.data,
+                        timestamp: new Date().toISOString()
+                    };
+
+                    console.log('登録モード、expense:', expense);
+                    expenses.push(expense);
+                    localStorage.setItem('expenses', JSON.stringify(expenses));
+                    
+                    alert('登録しました！');
+                }
+
+                // フォームリセット（社員情報と経費精算情報は保持）
+                document.getElementById('payeeName').value = '';
+                document.getElementById('paymentDetail').value = '';
+                document.getElementById('purpose').value = '';
+                document.getElementById('departureStation').value = '';
+                document.getElementById('arrivalStation').value = '';
+                document.getElementById('category').value = '';
+                document.getElementById('taxCode').value = '';
+                document.getElementById('amount').value = '';
+                document.getElementById('receiptPhoto').value = '';
+                document.getElementById('receiptPreview').innerHTML = '';
+                document.getElementById('photoButtonText').textContent = '領収書を撮影';
+                currentReceipt = null;
+                currentReceiptId = null;
+
+                renderExpenses();
+                updateTotal();
+                
+            } catch (error) {
+                console.error('❌ エラー:', error.message);
+                console.error('スタック:', error.stack);
+                alert('エラーが発生しました:\n\n' + error.message);
+            }
+        });
+
+        // 締めボタン（現金用）
+        document.getElementById('closeCashBtn').addEventListener('click', function() {
+            closeAndExport('現金');
+        });
+
+        // 締めボタン（振込用）
+        document.getElementById('closeTransferBtn').addEventListener('click', function() {
+            closeAndExport('振込');
+        });
+
+        // 締めてCSV出力の共通処理
+        function closeAndExport(paymentType) {
+            try {
+                console.log('=== 締め処理開始 ===');
+                console.log('currentPeriod:', currentPeriod);
+                console.log('paymentType:', paymentType);
+                
+                const currentExpenses = expenses.filter(exp => exp.period === currentPeriod);
+                console.log('現在の期間の経費件数:', currentExpenses.length);
+                
+                if (currentExpenses.length === 0) {
+                    alert('締める経費がありません');
+                    return;
+                }
+
+                const totalAmount = currentExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+                
+                console.log('✓ 締め処理を実行します');
+                alert(formatPeriod(currentPeriod) + ' の経費を' + paymentType + '用で締めます\n\n件数: ' + currentExpenses.length + '件\n合計: ¥' + totalAmount.toLocaleString());
+
+                // 締めた期間をアーカイブ
+                const closedPeriod = {
+                    period: currentPeriod,
+                    paymentType: paymentType,
+                    closedDate: new Date().toISOString(),
+                    expenses: currentExpenses,
+                    total: totalAmount
+                };
+
+                console.log('✓ アーカイブ作成');
+                closedPeriods.push(closedPeriod);
+                localStorage.setItem('closedPeriods', JSON.stringify(closedPeriods));
+                console.log('✓ アーカイブ保存完了');
+
+                // CSV出力を実行
+                console.log('✓ CSV出力開始');
+                const filename = '経費精算_' + paymentType + '_' + currentPeriod + '_締め';
+                console.log('ファイル名:', filename);
+                exportExpensesToCSV(currentExpenses, filename, paymentType);
+
+                // 次の期間へ
+                const previousPeriod = currentPeriod;
+                currentPeriod = getNextPeriod(currentPeriod);
+                console.log('✓ 期間更新:', previousPeriod, '→', currentPeriod);
+                localStorage.setItem('currentPeriod', currentPeriod);
+
+                updatePeriodDisplay();
+                renderExpenses();
+                renderClosedPeriods();
+                updateTotal();
+                
+                console.log('=== 締め処理完了 ===');
+            } catch (error) {
+                console.error('❌ 締め処理エラー:', error.message);
+                console.error('スタック:', error.stack);
+                alert('エラーが発生しました:\n\n' + error.message);
+            }
+        }
+
+        // 経費一覧表示（現在の期間のみ）
+        function renderExpenses() {
+            const list = document.getElementById('expenseList');
+            const currentExpenses = expenses.filter(exp => exp.period === currentPeriod);
+            
+            if (currentExpenses.length === 0) {
+                list.innerHTML = '<div class="empty-state">経費がまだ登録されていません</div>';
+                return;
+            }
+
+            list.innerHTML = currentExpenses.slice().reverse().map((exp, index) => `
+                <div class="expense-item" style="padding-top: 45px;">
+                    <div style="position: absolute; top: 5px; right: 10px; display: flex; gap: 5px;">
+                        <button class="delete-btn" onclick="editExpense(${exp.id})" style="position: static; background: #ff9500;">編集</button>
+                        <button class="delete-btn" onclick="deleteExpense(${exp.id})" style="position: static;">削除</button>
+                    </div>
+                    <div class="expense-header">
+                        <div>
+                            <div class="expense-name">${exp.employeeName || exp.departmentName} (${exp.employeeCode})</div>
+                        </div>
+                        <div class="expense-amount">¥${exp.amount.toLocaleString()}</div>
+                    </div>
+                    <div class="expense-detail">📅 ${exp.expenseDate}</div>
+                    <div class="expense-detail">💳 ${exp.payeeName}${exp.paymentDetail ? ' - ' + exp.paymentDetail : ''}</div>
+                    <div class="expense-detail">📁 ${exp.category}${exp.taxCode ? ' (' + exp.taxCode + ')' : ''}</div>
+                    ${exp.departureStation && exp.arrivalStation ? `<div class="expense-detail">🚉 ${exp.departureStation} → ${exp.arrivalStation}${exp.travelClass ? ' (' + exp.travelClass + ')' : ''}</div>` : ''}
+                    <div class="expense-detail">📝 ${exp.purpose || '－'}</div>
+                    <div class="expense-receipt">📷 領収書ID: ${exp.receiptId}</div>
+                </div>
+            `).join('');
+        }
+
+        // 締めた期間の表示
+        function renderClosedPeriods() {
+            const container = document.getElementById('closedExpenses');
+            
+            if (closedPeriods.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="closed-header">
+                    <div class="closed-title">締めた期間</div>
+                </div>
+            ` + closedPeriods.slice().reverse().map(period => `
+                <div class="closed-period-item">
+                    <div class="closed-period-header">
+                        <div>
+                            <span class="closed-period-date">${formatPeriod(period.period)}</span>
+                            <span class="badge badge-closed">締め済</span>
+                            ${period.paymentType ? `<span class="badge badge-closed">${period.paymentType}</span>` : ''}
+                        </div>
+                        <div class="closed-period-total">¥${period.total.toLocaleString()}</div>
+                    </div>
+                    <div class="expense-detail">締め日: ${new Date(period.closedDate).toLocaleDateString('ja-JP')}</div>
+                    <div class="expense-detail">件数: ${period.expenses.length}件</div>
+                    <button class="btn btn-export" style="margin-top: 10px; width: 100%;" onclick="exportClosedPeriod('${period.period}')">
+                        この期間のCSV出力
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // 合計金額更新（現在の期間のみ）
+        function updateTotal() {
+            const currentExpenses = expenses.filter(exp => exp.period === currentPeriod);
+            const total = currentExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+            document.getElementById('totalAmount').textContent = '¥' + total.toLocaleString();
+        }
+
+        // 経費編集
+        function editExpense(id) {
+            const expense = expenses.find(exp => exp.id === id);
+            if (!expense) return;
+
+            // 編集モードに設定
+            editingExpenseId = id;
+            document.getElementById('addBtn').textContent = '経費を更新';
+
+            // フォームにデータを入力
+            document.getElementById('expenseDepartment').value = expense.expenseDepartment || '';
+            document.getElementById('expenseLocation').value = expense.expenseLocation || '';
+            document.getElementById('company').value = expense.company || '';
+            document.getElementById('applicationDate').value = expense.applicationDate || '';
+            document.getElementById('belongDepartment').value = expense.belongDepartment || '';
+            document.getElementById('belongDepartmentName').value = expense.belongDepartmentName || '';
+            document.getElementById('employeeCode').value = expense.employeeCode || '';
+            document.getElementById('employeeName').value = expense.employeeName || '';
+            document.getElementById('expenseDate').value = expense.expenseDate || '';
+            document.getElementById('payeeName').value = expense.payeeName || '';
+            document.getElementById('paymentDetail').value = expense.paymentDetail || '';
+            document.getElementById('purpose').value = expense.purpose || '';
+            document.getElementById('departureStation').value = expense.departureStation || '';
+            document.getElementById('arrivalStation').value = expense.arrivalStation || '';
+            document.getElementById('category').value = expense.category || '';
+            document.getElementById('taxCode').value = expense.taxCode || '';
+            document.getElementById('amount').value = expense.amount || '';
+
+            // 領収書プレビュー表示
+            if (expense.receiptData) {
+                document.getElementById('receiptPreview').innerHTML = `
+                    <div class="receipt-preview">
+                        <img src="${expense.receiptData}" alt="領収書">
+                        <div class="receipt-id">ID: ${expense.receiptId}</div>
+                    </div>
+                `;
+                document.getElementById('photoButtonText').textContent = '領収書を再撮影';
+            }
+
+            // ページ上部にスクロール
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 経費削除（現在の期間のみ）
+        function deleteExpense(id) {
+            if (confirm('この経費を削除しますか？')) {
+                expenses = expenses.filter(exp => exp.id !== id);
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+                renderExpenses();
+                updateTotal();
+            }
+        }
+
+        // 締めた期間のCSV出力
+        function exportClosedPeriod(periodYYYYMM) {
+            const period = closedPeriods.find(p => p.period === periodYYYYMM);
+            if (!period) return;
+
+            exportExpensesToCSV(period.expenses, `経費精算_${periodYYYYMM}_締め済`);
+        }
+
+        // CSV出力共通関数（オフライン対応版）
+        function exportExpensesToCSV(expenseData, filename, paymentType) {
+            if (paymentType === '振込') {
+                exportTransferCSV(expenseData, filename);
+            } else if (paymentType === '現金') {
+                exportCashCSV(expenseData, filename);
+            }
+        }
+
+        // 振込用CSV出力
+        function exportTransferCSV(expenseData, filename) {
+            // CSVヘッダー
+            let csv = '外部ID,従業員,日付,期日,経費精算書：部門,経費精算書：クラス,費用：日付,費用：ライン,費用：費用勘定,費用：金額,費用：ライン説明,費用：部門,費用：クラス,費用：場所,総額,費用：税金コード\n';
+
+            // 今日の日付（yyyy/mm/dd形式）
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+            
+            // 1ヶ月後の日付
+            const dueDate = new Date(today);
+            dueDate.setMonth(dueDate.getMonth() + 1);
+            const dueDateStr = `${dueDate.getFullYear()}/${String(dueDate.getMonth() + 1).padStart(2, '0')}/${String(dueDate.getDate()).padStart(2, '0')}`;
+
+            // データ行
+            expenseData.forEach((exp, index) => {
+                // 外部ID: 経費精算部門_社員コードyyyymmddhhmmss
+                const now = new Date();
+                const timestamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+                const externalId = `${exp.expenseDepartment || ''}_${exp.employeeCode}${timestamp}`;
+                
+                // 従業員: 社員コード
+                const employee = exp.employeeCode;
+                
+                // 日付: Today
+                const date = todayStr;
+                
+                // 期日: 1ヶ月後
+                const deadline = dueDateStr;
+                
+                // 経費精算書：部門
+                const expenseDept = exp.expenseDepartment || '';
+                
+                // 経費精算書：クラス
+                const expenseClass = exp.travelClass || 'Other';
+                
+                // 費用：日付
+                const costDate = exp.expenseDate;
+                
+                // 費用：ライン（連番）
+                const line = index + 1;
+                
+                // 費用：費用勘定（勘定科目の先頭6文字）
+                const accountCode = (exp.category || '').substring(0, 6);
+                
+                // 費用：金額（税抜き計算）
+                let amount = exp.amount;
+                const taxCode = exp.taxCode || '';
+                
+                if (taxCode.includes('1.標準税率 10%') || taxCode.includes('4.免税 標準税率 10%')) {
+                    // 10%減額（税抜き）
+                    amount = Math.floor(exp.amount / 1.10);
+                } else if (taxCode.includes('2.軽減税率 8%') || taxCode.includes('5.免税 軽減税率 8%')) {
+                    // 8%減額（税抜き）
+                    amount = Math.floor(exp.amount / 1.08);
+                } else if (taxCode.includes('6.消費税 2019年9月まで')) {
+                    // 8%減額（旧税率）
+                    amount = Math.floor(exp.amount / 1.08);
+                }
+                // 3.非課税、7.不課税の場合はそのまま
+                
+                // 費用：ライン説明（発生日付_社員コード_訪問先名もしくは目的・要件）
+                const lineDescription = `${exp.expenseDate}_${exp.employeeCode}_${exp.purpose || ''}`;
+                
+                // 費用：部門
+                const belongDept = exp.belongDepartment || '';
+                
+                // 費用：クラス
+                const costClass = exp.travelClass || 'Other';
+                
+                // 費用：場所
+                const location = exp.expenseLocation || '';
+                
+                // 総額（税抜き金額と同じ）
+                const total = amount;
+
+                csv += `"${externalId}","${employee}","${date}","${deadline}","${expenseDept}","${expenseClass}","${costDate}","${line}","${accountCode}",${amount},"${lineDescription}","${belongDept}","${costClass}","${location}",${total},"${taxCode}"\n`;
+            });
+
+            downloadCSV(csv, filename, expenseData);
+        }
+
+        // 現金用CSV出力
+        function exportCashCSV(expenseData, filename) {
+            // CSVヘッダー（22列）
+            let csv = '外部ID,日付,子会社内部ID,メモ,戻入日,入力の保留,ライン,勘定科目外部ID,ライン説明,借方,貸方,税金コード,総額,名前外部ID,場所外部ID,部門外部ID,クラス外部ID,税額,税勘定科目,機械,納品先,販売種別\n';
+
+            // 今日の日付（yyyy/mm/dd形式）
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+            const monthStr = String(today.getMonth() + 1).padStart(2, '0'); // mm形式
+            const timestamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}${String(today.getHours()).padStart(2, '0')}${String(today.getMinutes()).padStart(2, '0')}`;
+
+            // 立替金額（税込）の合計を計算
+            const totalAmount = expenseData.reduce((sum, exp) => sum + exp.amount, 0);
+
+            // 最初の経費データから共通情報を取得
+            const firstExp = expenseData[0];
+            const subsidiaryId = (firstExp.company || '').substring(0, 1); // 子会社内部ID
+            const externalId = `${firstExp.expenseDepartment || ''}_${firstExp.employeeCode}${timestamp}`;
+            const memo = `${firstExp.expenseDepartment || ''}_${monthStr}月度_${firstExp.employeeName || ''}_経費精算`;
+            
+            // 勘定科目外部ID（会社によって分岐）
+            const accountCodeForSummary = firstExp.company === '3：APX' ? '101901' : '101902';
+            
+            // ライン説明（2行目用）
+            const lineDescriptionSummary = `${firstExp.expenseDepartment || ''}_${firstExp.employeeCode}${timestamp}`;
+
+            // ヘッダー直下の貸方データ行（2行目、ライン=1）
+            csv += `"${externalId}","${todayStr}","${subsidiaryId}","${memo}","","","1","${accountCodeForSummary}","${lineDescriptionSummary}",0,${totalAmount},"3.非課税",${totalAmount},"","${firstExp.expenseLocation || ''}","${firstExp.expenseDepartment || ''}","Other","","","","",""\n`;
+
+            // 3行目以降：経費明細行（ライン=2,3,4...）
+            expenseData.forEach((exp, index) => {
+                // ライン番号（2から開始）
+                const line = index + 2;
+                
+                // 勘定科目外部ID: 勘定科目の先頭6文字
+                const accountCode = (exp.category || '').substring(0, 6);
+                
+                // ライン説明: 発生日付(yymmdd)_社員コード_訪問先名もしくは目的・要件
+                const expenseYear = exp.expenseDate ? exp.expenseDate.substring(2, 4) : ''; // yy
+                const expenseMonth = exp.expenseDate ? exp.expenseDate.substring(5, 7) : ''; // mm
+                const expenseDay = exp.expenseDate ? exp.expenseDate.substring(8, 10) : ''; // dd
+                const lineDescription = `${expenseYear}${expenseMonth}${expenseDay}_${exp.employeeCode}_${exp.purpose || ''}`;
+                
+                // 借方: 税抜き計算
+                let debitAmount = exp.amount;
+                const taxCode = exp.taxCode || '';
+                
+                if (taxCode.includes('1.標準税率 10%') || taxCode.includes('4.免税 標準税率 10%')) {
+                    debitAmount = Math.floor(exp.amount / 1.10);
+                } else if (taxCode.includes('2.軽減税率 8%') || taxCode.includes('5.免税 軽減税率 8%')) {
+                    debitAmount = Math.floor(exp.amount / 1.08);
+                } else if (taxCode.includes('6.消費税 2019年9月まで')) {
+                    debitAmount = Math.floor(exp.amount / 1.08);
+                }
+                
+                // 貸方: 0固定
+                const creditAmount = 0;
+                
+                // 総額: 立替金額（税込）
+                const total = exp.amount;
+
+                csv += `"${externalId}","${todayStr}","${subsidiaryId}","${memo}","","","${line}","${accountCode}","${lineDescription}",${debitAmount},${creditAmount},"${taxCode}",${total},"","${exp.expenseLocation || ''}","${exp.belongDepartment || ''}","Other","","","","",""\n`;
+            });
+
+            downloadCSV(csv, filename, expenseData);
+        }
+
+        // CSV・領収書ダウンロード共通処理
+        async function downloadCSV(csv, filename, expenseData) {
+            try {
+                const zip = new SimpleZIP();
+                
+                // CSVファイルを追加
+                const csvFilename = `${filename}_${new Date().toISOString().split('T')[0]}.csv`;
+                zip.addFile(csvFilename, '\ufeff' + csv);
+
+                // 領収書画像を追加
+                let receiptCount = 0;
+                expenseData.forEach((exp) => {
+                    if (exp.receiptData) {
+                        zip.addFile(`領収書/${exp.receiptId}.jpg`, exp.receiptData);
+                        receiptCount++;
+                    }
+                });
+
+                // ZIPファイルを生成
+                const zipBlob = await zip.generate();
+                const zipFilename = filename.replace('.csv', '') + '.zip';
+                
+                // 共有するか、ダウンロードするかを選択
+                const shareSupported = navigator.share && navigator.canShare && navigator.canShare({ files: [new File([zipBlob], zipFilename)] });
+                
+                let useShare = false;
+                if (shareSupported) {
+                    useShare = confirm(`ZIPファイルの出力方法を選んでください：\n\nOK → 共有（OneDrive等にアップロード）\nキャンセル → ダウンロード（端末に保存）`);
+                }
+                
+                if (useShare) {
+                    // 共有機能を使用
+                    const file = new File([zipBlob], zipFilename, { type: 'application/zip' });
+                    
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: '経費精算データ',
+                            text: `${zipFilename}\nCSV: 1件\n領収書: ${receiptCount}件`
+                        });
+                        
+                        // 共有成功後のメッセージ
+                        if (filename.includes('締め')) {
+                            alert(`期間を締めました！\n\n共有完了\n次の期間が開始されました。`);
+                        } else {
+                            alert('共有しました！');
+                        }
+                    } catch (shareError) {
+                        if (shareError.name !== 'AbortError') {
+                            console.error('共有エラー:', shareError);
+                            alert('共有がキャンセルされました。\n通常ダウンロードに切り替えます。');
+                            downloadZipFile(zipBlob, zipFilename, filename, receiptCount);
+                        }
+                    }
+                } else {
+                    // 通常のダウンロード
+                    downloadZipFile(zipBlob, zipFilename, filename, receiptCount);
+                }
+            } catch (error) {
+                console.error('ZIP生成エラー:', error);
+                alert('ZIP生成に失敗しました。\n個別ファイルでダウンロードします。');
+                downloadFilesIndividually(csv, filename, expenseData);
+            }
+        }
+        
+        // ZIPファイルをダウンロード（Files アプリに保存）
+        async function downloadZipFile(zipBlob, zipFilename, filename, receiptCount) {
+            try {
+                console.log('📥 ZIPファイル処理開始:', zipFilename);
+                
+                // iPhone/iPad の Files アプリに保存
+                if (navigator.share && navigator.canShare && typeof navigator.canShare === 'function') {
+                    try {
+                        const file = new File([zipBlob], zipFilename, { type: 'application/zip' });
+                        
+                        console.log('📱 Web Share API 使用 - Files アプリに保存');
+                        
+                        // Files アプリで受け取れるように共有
+                        await navigator.share({
+                            files: [file],
+                            title: zipFilename,
+                            text: '経費精算データ'
+                        });
+                        
+                        console.log('✓ Files アプリで受け取りました');
+                        
+                        // 完了メッセージ
+                        if (filename.includes('締め')) {
+                            alert(`期間を締めました！\n\n✅ Files アプリにファイルを保存しました\n\nZIPファイル: ${zipFilename}\n├ CSV: 1件\n└ 領収書: ${receiptCount}件\n\nFiles アプリで「このiPhone内」に保存してください\n\n次の期間が開始されました。`);
+                        } else {
+                            alert(`出力完了！\n\n✅ Files アプリにファイルを保存しました\n\nZIPファイル: ${zipFilename}\n├ CSV: 1件\n└ 領収書: ${receiptCount}件\n\nFiles アプリで「このiPhone内」に保存してください`);
+                        }
+                        
+                    } catch (shareError) {
+                        // キャンセルの場合
+                        if (shareError.name === 'AbortError') {
+                            console.log('ユーザーがキャンセルしました');
+                            return;
+                        }
+                        
+                        // エラーの場合はフォールバック
+                        console.error('Share API エラー:', shareError.message);
+                        console.log('フォールバック: ダウンロード機能を使用');
+                        saveZipFileDirectly(zipBlob, zipFilename, filename, receiptCount);
+                    }
+                } else {
+                    console.log('⚠️ Web Share API 非対応');
+                    saveZipFileDirectly(zipBlob, zipFilename, filename, receiptCount);
+                }
+                
+            } catch (error) {
+                console.error('❌ ZIPファイル処理エラー:', error.message);
+                alert('エラーが発生しました:\n\n' + error.message);
+            }
+        }
+        
+        // ファイル直接保存（フォールバック）
+        function saveZipFileDirectly(zipBlob, zipFilename, filename, receiptCount) {
+            try {
+                const zipLink = document.createElement('a');
+                const zipUrl = URL.createObjectURL(zipBlob);
+                
+                zipLink.setAttribute('href', zipUrl);
+                zipLink.setAttribute('download', zipFilename);
+                zipLink.style.visibility = 'hidden';
+                document.body.appendChild(zipLink);
+                
+                console.log('📥 ブラウザダウンロード実行');
+                zipLink.click();
+                
+                setTimeout(() => {
+                    document.body.removeChild(zipLink);
+                    URL.revokeObjectURL(zipUrl);
+                    console.log('✓ ダウンロード完了');
+                    
+                    // 完了メッセージ
+                    if (filename.includes('締め')) {
+                        alert(`期間を締めました！\n\n📁 ダウンロードフォルダにファイルが保存されました\n\nZIPファイル: ${zipFilename}\n├ CSV: 1件\n└ 領収書: ${receiptCount}件\n\n※ Files アプリに移動してください\n\n次の期間が開始されました。`);
+                    } else {
+                        alert(`出力完了！\n\n📁 ダウンロードフォルダにファイルが保存されました\n\nZIPファイル: ${zipFilename}\n├ CSV: 1件\n└ 領収書: ${receiptCount}件\n\n※ Files アプリに移動してください`);
+                    }
+                }, 100);
+                
+            } catch (error) {
+                console.error('❌ ファイル保存エラー:', error.message);
+                alert('ファイル保存に失敗しました:\n\n' + error.message);
+            }
+        }
+
+        // 個別ダウンロード（バックアップ用）
+        function downloadFilesIndividually(csv, filename, expenseData) {
+            // CSVファイルダウンロード
+            const csvBlob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const csvLink = document.createElement('a');
+            const csvUrl = URL.createObjectURL(csvBlob);
+            csvLink.setAttribute('href', csvUrl);
+            csvLink.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+            csvLink.style.visibility = 'hidden';
+            document.body.appendChild(csvLink);
+            csvLink.click();
+            document.body.removeChild(csvLink);
+            URL.revokeObjectURL(csvUrl);
+
+            // 領収書画像を個別にダウンロード
+            let downloadCount = 0;
+            const hasReceipts = expenseData.some(exp => exp.receiptData);
+            
+            if (hasReceipts) {
+                expenseData.forEach((exp, index) => {
+                    if (exp.receiptData) {
+                        setTimeout(() => {
+                            const imageLink = document.createElement('a');
+                            imageLink.href = exp.receiptData;
+                            imageLink.download = `${exp.receiptId}.jpg`;
+                            document.body.appendChild(imageLink);
+                            imageLink.click();
+                            document.body.removeChild(imageLink);
+                            downloadCount++;
+                            
+                            if (downloadCount === expenseData.filter(e => e.receiptData).length) {
+                                if (filename.includes('締め')) {
+                                    alert(`期間を締めました！\nCSV: 1件\n領収書: ${downloadCount}件\n\n次の期間が開始されました。`);
+                                } else {
+                                    alert(`出力完了！\nCSV: 1件\n領収書: ${downloadCount}件`);
+                                }
+                            }
+                        }, index * 800);
+                    }
+                });
+            } else {
+                if (filename.includes('締め')) {
+                    alert('期間を締めました！\nCSV: 1件\n領収書: 0件\n\n次の期間が開始されました。');
+                } else {
+                    alert('CSV出力しました！\n領収書画像はありません。');
+                }
+            }
+        }
+
+        // 初期表示
+        updatePeriodDisplay();
+        renderExpenses();
+        renderClosedPeriods();
+        updateTotal();
+    </script>
+</body>
+</html>
